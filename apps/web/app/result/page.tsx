@@ -140,7 +140,11 @@ export default async function ResultPage({
             상세 해석
           </h2>
 
-          <InterpretationTabs detailed={detailedInterpretation} />
+          <InterpretationTabs
+            detailed={detailedInterpretation}
+            fiveElements={fiveElements}
+            dayMasterElement={dayMaster.element}
+          />
         </div>
       )}
 

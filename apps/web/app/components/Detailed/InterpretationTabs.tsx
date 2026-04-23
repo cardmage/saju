@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type {
   DetailedInterpretation,
+  FiveElementDistribution,
   InterpretationStyle,
 } from '@saju-app/shared-types';
 import { TenGodsTable } from './TenGodsTable';
@@ -12,12 +13,15 @@ import { YongShen } from './YongShen';
 import { MonthFate } from './MonthFate';
 import { FortuneCycle } from './FortuneCycle';
 import { Gyeokguk } from './Gyeokguk';
+import { FiveElementAnalysis } from './FiveElementAnalysis';
 
 interface InterpretationTabsProps {
   detailed: DetailedInterpretation;
+  fiveElements: FiveElementDistribution;
+  dayMasterElement: string;
 }
 
-export function InterpretationTabs({ detailed }: InterpretationTabsProps) {
+export function InterpretationTabs({ detailed, fiveElements, dayMasterElement }: InterpretationTabsProps) {
   const [style, setStyle] = useState<InterpretationStyle>('korean');
 
   return (
@@ -78,7 +82,13 @@ export function InterpretationTabs({ detailed }: InterpretationTabsProps) {
         </>
       ) : (
         <>
-          {/* 중국식: 격국 + 월령 */}
+          {/* 중국식: 오행 생극 + 격국 + 월령 */}
+          <div className="bg-white rounded-xl shadow-lg p-6 md:col-span-2">
+            <FiveElementAnalysis
+              distribution={fiveElements}
+              dayMasterElement={dayMasterElement as any}
+            />
+          </div>
           {detailed.gyeokguk && (
             <div className="bg-white rounded-xl shadow-lg p-6">
               <Gyeokguk gyeokguk={detailed.gyeokguk} />
