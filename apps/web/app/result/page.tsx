@@ -9,6 +9,7 @@ import { DayMasterStrength } from '../components/Detailed/DayMasterStrength';
 import { YongShen } from '../components/Detailed/YongShen';
 import { MonthFate } from '../components/Detailed/MonthFate';
 import { FortuneCycle } from '../components/Detailed/FortuneCycle';
+import { InterpretationTabs } from '../components/Detailed/InterpretationTabs';
 import { ShareButton } from '../components/ShareButton';
 import { ChatBot } from '../components/ChatBot';
 import { CopyButton } from '../components/Result/CopyButton';
@@ -139,37 +140,7 @@ export default async function ResultPage({
             상세 해석
           </h2>
 
-          <div className="grid md:grid-cols-2 gap-6">
-            {/* 십신 분석 */}
-            <div className="bg-white rounded-xl shadow-lg p-6 md:col-span-2">
-              <TenGodsTable tenGods={detailedInterpretation.tenGods} />
-            </div>
-
-            {/* 간지 관계 */}
-            <div className="bg-white rounded-xl shadow-lg p-6 md:col-span-2">
-              <RelationshipsChart relationships={detailedInterpretation.relationships} />
-            </div>
-
-            {/* 일간 강약 */}
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <DayMasterStrength strength={detailedInterpretation.dayMasterStrength} />
-            </div>
-
-            {/* 용신 */}
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <YongShen yongShen={detailedInterpretation.yongShen} />
-            </div>
-
-            {/* 월령 해석 */}
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <MonthFate monthFate={detailedInterpretation.monthFate} />
-            </div>
-
-            {/* 대운/세운 */}
-            <div className="bg-white rounded-xl shadow-lg p-6 md:col-span-2">
-              <FortuneCycle fortuneCycle={detailedInterpretation.fortuneCycle} />
-            </div>
-          </div>
+          <InterpretationTabs detailed={detailedInterpretation} />
         </div>
       )}
 

@@ -19,6 +19,7 @@ interface GenerateInterpretationInput {
     dayMaster: any;
     relationships: any;
   };
+  style?: 'korean' | 'chinese';
 }
 
 export async function generateDetailedInterpretation(
@@ -36,13 +37,23 @@ export async function generateDetailedInterpretation(
 생년월일시:
 ${JSON.stringify(input.sajuData, null, 2)}
 
+${input.style === 'chinese' ? `해석 방식: 중국 팔자명리학 (격국/오행 중심)
+- 격국(格局)의 의미와 사주 구조 분석
+- 오행(五行)의 생극제화(生剋制化) 관계 중심 해석
+- 월령(月令)의 득실과 오행 균형 분석
+- 대운의 오행 흐름과 생극 변화 중심` : `해석 방식: 한국 명리학 (십신/용신 중심)
+- 십신(十神) 관계와 그 의미 중심 해석
+- 용신(用神)과 희신(喜神) 기반 조언
+- 일간 강약과 십신 배치의 의미
+- 대운의 십신 변화와 운세 흐름`}
+
 요구사항:
 1. 전체적인 사주 특징 요약
 2. 성격적 특성과 장단점
 3. 인간관계 운 (친구, 연인, 동료 등)
 4. 직업/사업 운
 5. 건강 운
-6. 현재 시기 조언 (용신 기반)
+6. 현재 시기 조언
 7. 향후 3년 대운 전망
 
 답변 형식:

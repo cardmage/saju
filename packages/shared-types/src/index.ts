@@ -87,6 +87,8 @@ import type {
   Sewun,
   FortuneCycle,
   DetailedInterpretation,
+  Gyeokguk,
+  InterpretationStyle,
 } from './detailed-interpretation.js';
 
 export interface SajuResult {
@@ -125,4 +127,6 @@ export type {
   Sewun,
   FortuneCycle,
   DetailedInterpretation,
+  Gyeokguk,
+  InterpretationStyle,
 } from './detailed-interpretation.js';

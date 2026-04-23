@@ -1,5 +1,21 @@
 import type { FiveElement, Pillar, DaewunDirection } from './index.js';
 
+// ===== 해석 스타일 =====
+
+export type InterpretationStyle = 'korean' | 'chinese';
+
+// ===== 격국 (格局) =====
+
+export interface Gyeokguk {
+  name: string;         // 예: '정관격'
+  hanja: string;        // 예: '正官格'
+  tenGod: string;       // 근거 십신: 예: '정관'
+  element: FiveElement; // 격국의 주 오행
+  description: string;  // 격국 설명
+  characteristics: string[]; // 성격 특성
+  advice: string[];     // 조언
+}
+
 // ===== 십신 (十神) =====
 
 export type TenGod = '비견' | '겁재' | '식상' | '상관' | '편재' | '정재' | '편관' | '정관' | '편인' | '정인';
@@ -110,4 +126,5 @@ export interface DetailedInterpretation {
   yongShen: YongShenAnalysis;
   monthFate: MonthFate;
   fortuneCycle: FortuneCycle;
+  gyeokguk?: Gyeokguk;
 }

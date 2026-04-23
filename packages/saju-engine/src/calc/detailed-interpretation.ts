@@ -10,6 +10,7 @@ import { analyzeDayMasterStrength } from './day-master-strength.js';
 import { findYongShen } from './yong-shen.js';
 import { analyzeMonthFate } from './month-fate.js';
 import { calculateFortuneCycle } from './fortune-cycle.js';
+import { determineGyeokguk } from './gyeokguk.js';
 
 export function analyzeDetailedInterpretation(
   pillars: SajuPillars,
@@ -38,12 +39,16 @@ export function analyzeDetailedInterpretation(
   // 6. 대운/세운 계산
   const fortuneCycle = calculateFortuneCycle(birth, pillars);
 
+  // 7. 격국 판별 (중국 팔자명리학)
+  const gyeokguk = determineGyeokguk(pillars);
+
   return {
     tenGods,
     relationships,
     dayMasterStrength,
     yongShen,
     monthFate,
-    fortuneCycle
+    fortuneCycle,
+    gyeokguk,
   };
 }
