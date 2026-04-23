@@ -1,188 +1,377 @@
-import type { FiveElement, Gyeokguk, SajuPillars } from '@saju-app/shared-types';
+import type {
+  FiveElement,
+  Gyeokguk,
+  ElementLine,
+  SajuPillars,
+  FiveElementDistribution,
+} from '@saju-app/shared-types';
 
 /**
- * 격국(格局) 판별
+ * 격국(格局) 복합 분석
  *
- * 월지(月支)의 본기(本氣)가 일간(日干)과 맺는 십신 관계로 격국을 정합니다.
- * 중국 팔자명리학의 핵심 분석 체계입니다.
+ * 월지 본기 + 전체 명식 오행 구조를 종합 분석하여
+ * 중국 팔자명리학 스타일의 복합 격국을 판별합니다.
  */
 
-// ===== 오행 관계 매핑 =====
+// ===== 오행 관계 =====
 
 const PRODUCES: Record<FiveElement, FiveElement> = {
   '목': '화', '화': '토', '토': '금', '금': '수', '수': '목',
 };
-
 const CONTROLS: Record<FiveElement, FiveElement> = {
   '목': '토', '화': '금', '토': '수', '금': '목', '수': '화',
 };
-
-function getProducedBy(e: FiveElement): FiveElement {
-  const map: Record<FiveElement, FiveElement> = {
-    '목': '수', '화': '목', '토': '화', '금': '토', '수': '금',
-  };
-  return map[e];
+function producedBy(e: FiveElement): FiveElement {
+  return ({ '목': '수', '화': '목', '토': '화', '금': '토', '수': '금' } as Record<FiveElement, FiveElement>)[e];
+}
+function controlledBy(e: FiveElement): FiveElement {
+  return ({ '목': '금', '화': '수', '토': '목', '금': '화', '수': '토' } as Record<FiveElement, FiveElement>)[e];
 }
 
-// ===== 정확한 십신 판별 (음양 구분) =====
+// ===== 정확한 십신 (음양 구분) =====
 
 type PreciseTenGod =
-  | '비견' | '겁재'
-  | '식신' | '상관'
-  | '편재' | '정재'
-  | '편관' | '정관'
+  | '비견' | '겁재' | '식신' | '상관'
+  | '편재' | '정재' | '편관' | '정관'
   | '편인' | '정인';
 
-function getPreciseTenGod(
-  dayMasterElement: FiveElement,
-  dayMasterYinYang: '양' | '음',
-  otherElement: FiveElement,
-  otherYinYang: '양' | '음',
+function getTenGod(
+  dmElement: FiveElement, dmYinYang: '양' | '음',
+  otherElement: FiveElement, otherYinYang: '양' | '음',
 ): PreciseTenGod {
-  const sameYinYang = dayMasterYinYang === otherYinYang;
-
-  if (dayMasterElement === otherElement) {
-    return sameYinYang ? '비견' : '겁재';
-  }
-
-  if (PRODUCES[dayMasterElement] === otherElement) {
-    // 내가 생하는 오행
-    return sameYinYang ? '식신' : '상관';
-  }
-
-  if (CONTROLS[dayMasterElement] === otherElement) {
-    // 내가 극하는 오행
-    return sameYinYang ? '편재' : '정재';
-  }
-
-  if (CONTROLS[otherElement] === dayMasterElement) {
-    // 나를 극하는 오행
-    return sameYinYang ? '편관' : '정관';
-  }
-
-  // 나를 생하는 오행
-  return sameYinYang ? '편인' : '정인';
+  const same = dmYinYang === otherYinYang;
+  if (dmElement === otherElement) return same ? '비견' : '겁재';
+  if (PRODUCES[dmElement] === otherElement) return same ? '식신' : '상관';
+  if (CONTROLS[dmElement] === otherElement) return same ? '편재' : '정재';
+  if (CONTROLS[otherElement] === dmElement) return same ? '편관' : '정관';
+  return same ? '편인' : '정인';
 }
 
-// ===== 격국별 데이터 =====
+// ===== 십신 그룹 =====
 
-interface GyeokgukData {
-  name: string;
-  hanja: string;
-  description: string;
-  characteristics: string[];
-  advice: string[];
+type TenGodRole = '비겁' | '식상' | '재성' | '관성' | '인성';
+
+function tenGodRole(tg: PreciseTenGod): TenGodRole {
+  if (tg === '비견' || tg === '겁재') return '비겁';
+  if (tg === '식신' || tg === '상관') return '식상';
+  if (tg === '편재' || tg === '정재') return '재성';
+  if (tg === '편관' || tg === '정관') return '관성';
+  return '인성';
 }
-
-const GYEOKGUK_DATA: Record<string, GyeokgukData> = {
-  '정관격': {
-    name: '정관격',
-    hanja: '正官格',
-    description: '월지 본기가 일간을 극하는 정관(正官)인 격국입니다. 정관은 규율, 명예, 직위를 상징하며, 사회적 질서 속에서 발전하는 체질입니다.',
-    characteristics: ['원칙을 중시하는 성격', '조직적이고 체계적인 사고', '책임감이 강함', '공직이나 관리직에 적합'],
-    advice: ['규칙과 법도를 지키는 삶이 길합니다', '공직, 관리, 법률 분야에서 두각을 나타냅니다', '인간관계에서 예의를 갖추면 복을 받습니다', '정관이 손상되지 않도록 무리한 도박은 피하세요'],
-  },
-  '편관격': {
-    name: '편관격',
-    hanja: '偏官格',
-    description: '월지 본기가 일간을 극하는 편관(偏官)인 격국입니다. 편관은 권력, 결단력, 경쟁을 상징하며, 강한 추진력으로 목표를 달성합니다.',
-    characteristics: ['결단력이 뛰어남', '경쟁을 두려워하지 않음', '권력과 통솔력이 있음', '위기 상황에서 진가를 발휘'],
-    advice: ['군인, 경찰, 스포츠 등 경쟁 분야가 유리합니다', '편관을 식신으로 제복(制伏)하면 권력을 얻습니다', '충동적인 결정은 피하고 신중을 기하세요', '건강 관리에 특히 주의하세요'],
-  },
-  '정인격': {
-    name: '정인격',
-    hanja: '正印格',
-    description: '월지 본기가 일간을 생하는 정인(正印)인 격국입니다. 정인은 학문, 자애, 보호를 상징하며, 지식을 바탕으로 타인을 이끕니다.',
-    characteristics: ['학문과 지식을 사랑함', '타인을 배려하는 따뜻한 마음', '교육과 멘토링에 재능', '차분하고 인내심이 강함'],
-    advice: ['교육, 연구, 문화 분야에서 재능을 발휘합니다', '학문과 자격증 취득이 운을 엽니다', '어머니나 윗사람의 도움을 받을 운입니다', '인(印)이 과하면 의존적이 될 수 있으니 자립도 중요합니다'],
-  },
-  '편인격': {
-    name: '편인격',
-    hanja: '偏印格',
-    description: '월지 본기가 일간을 생하는 편인(偏印)인 격국입니다. 편인은 독창성, 직관, 비주류적 사고를 상징하며, 독특한 영역에서 두각을 나타냅니다.',
-    characteristics: ['독창적이고 비판적인 사고', '직감과 영감이 뛰어남', '예술, 종교, 철학에 관심', '남다른 시각과 접근법'],
-    advice: ['예술, 종교, 철학, IT 등 독창적 분야가 유리합니다', '편인의 기운을 식상으로 발산하면 재능이 빛납니다', '고집을 줄이고 유연함을 기르세요', '정서적 안정을 위해 명상이나 취미를 가지세요'],
-  },
-  '식신격': {
-    name: '식신격',
-    hanja: '食神格',
-    description: '월지 본기가 일간이 생하는 식신(食神)인 격국입니다. 식신은 재능, 복록, 온화함을 상징하며, 자연스럽게 복을 누리는 체질입니다.',
-    characteristics: ['재능이 풍부하고 다재다능', '온화하고 여유로운 성격', '미식과 예술을 즐김', '인복이 많음'],
-    advice: ['식신이 재성을 생하면 부자가 됩니다', '요리, 예술, 엔터테인먼트 분야에서 재능을 발휘합니다', '과식이나 향락에 빠지지 않도록 주의하세요', '자연스러운 흐름을 따르면 복이 저절로 옵니다'],
-  },
-  '상관격': {
-    name: '상관격',
-    hanja: '傷官格',
-    description: '월지 본기가 일간이 생하는 상관(傷官)인 격국입니다. 상관은 창의력, 반항심, 뛰어난 표현력을 상징하며, 기존 틀을 깨며 발전합니다.',
-    characteristics: ['뛰어난 창의력과 표현력', '권위에 얽매이지 않음', '논리적이고 언변이 좋음', '변화와 혁신을 추구'],
-    advice: ['상관이 정관을 극하지 않도록 주의하세요 (상관겸정관의 경우 예외)', '기술, 법률, 언론, 예술 분야에서 재능을 발휘합니다', '인내심을 기르면 큰 성취를 얻습니다', '말실수로 인한 구설에 주의하세요'],
-  },
-  '정재격': {
-    name: '정재격',
-    hanja: '正財格',
-    description: '월지 본기가 일간이 극하는 정재(正財)인 격국입니다. 정재는 근면, 성실, 정당한 부를 상징하며, 꾸준한 노력으로 재물을 축적합니다.',
-    characteristics: ['근면하고 성실함', '계획적이고 체계적인 재물 관리', '신뢰를 중시함', '가정적이고 안정 지향'],
-    advice: ['부동산, 금융, 유통 등 안정적 사업이 유리합니다', '근검절약과 성실이 부를 부릅니다', '투기나 일확천금은 피하세요', '배우자의 도움으로 재물운이 향상됩니다'],
-  },
-  '편재격': {
-    name: '편재격',
-    hanja: '偏財格',
-    description: '월지 본기가 일간이 극하는 편재(偏財)인 격국입니다. 편재는 활동성, 교제, 투자를 상징하며, 넓은 인맥으로 기회를 만듭니다.',
-    characteristics: ['사교적이고 활동적', '투자와 사업 감각이 뛰어남', '사람을 끌어당기는 매력', '다양한 분야에 관심'],
-    advice: ['영업, 무역, 투자 분야에서 재능을 발휘합니다', '인맥을 활용하면 큰 기회를 잡을 수 있습니다', '편재가 너무 많으면 산만해질 수 있으니 집중력을 기르세요', '거래와 투자는 신중하게 접근하세요'],
-  },
-  '월건록격': {
-    name: '월건록격',
-    hanja: '月建祿格',
-    description: '월지 본기가 일간과 같은 오행인 격국입니다. 비견/겁재가 월령에 자리하여 자립과 경쟁을 상징합니다. 강한 자아로 스스로 개척하는 체질입니다.',
-    characteristics: ['자립심이 매우 강함', '경쟁에서 물러서지 않음', '독립적이고 주관이 뚜렷함', '스스로 기회를 만드는 개척 정신'],
-    advice: ['창업이나 프리랜서 등 독립적 활동이 유리합니다', '동업보다는 단독 사업이 맞습니다', '인화와 협력을 배우면 더 큰 성취를 얻습니다', '겸손을 실천하면 인복이 따릅니다'],
-  },
-};
-
-// ===== 십신 → 격국 매핑 =====
-
-const TENGOD_TO_GYEOKGUK: Record<string, string> = {
-  '정관': '정관격',
-  '편관': '편관격',
-  '정인': '정인격',
-  '편인': '편인격',
-  '식신': '식신격',
-  '상관': '상관격',
-  '정재': '정재격',
-  '편재': '편재격',
-  '비견': '월건록격',
-  '겁재': '월건록격',
-};
 
 // ===== 메인 함수 =====
 
-export function determineGyeokguk(pillars: SajuPillars): Gyeokguk {
-  const dayMaster = pillars.day.heavenlyStem;
+export function determineGyeokguk(
+  pillars: SajuPillars,
+  fiveElements: FiveElementDistribution,
+): Gyeokguk {
+  const dm = pillars.day.heavenlyStem;
+  const dmEl = dm.element;
+
+  // 1. 기본 격국 (월지 본기 기준)
   const monthBranch = pillars.month.earthlyBranch;
-
-  // 월지의 본기 (첫 번째 장간)
   const bonGi = monthBranch.hiddenStems[0];
+  const baseTenGod = getTenGod(dmEl, dm.yinYang, bonGi.element, bonGi.yinYang);
+  const { name, hanja } = basicGyeokguk(baseTenGod);
 
-  // 본기와 일간의 정확한 십신 관계 파악 (음양 구분)
-  const tenGod = getPreciseTenGod(
-    dayMaster.element,
-    dayMaster.yinYang,
-    bonGi.element,
-    bonGi.yinYang,
-  );
+  // 2. 전체 명식의 십신 역할 분포 계산
+  const allStems = collectAllStems(pillars);
+  const roles = allStems.map(s => tenGodRole(getTenGod(dmEl, dm.yinYang, s.element, s.yinYang)));
+  const roleSet = new Set(roles);
 
-  // 십신 → 격국 매핑
-  const gyeokgukName = TENGOD_TO_GYEOKGUK[tenGod] || '월건록격';
-  const data = GYEOKGUK_DATA[gyeokgukName];
+  // 3. 복합 구조 판별
+  const structure = analyzeStructure(dmEl, roleSet, fiveElements);
+
+  // 4. 압박/보호 라인 추적
+  const pressureLines = tracePressureLines(dmEl, fiveElements);
+  const supportLines = traceSupportLines(dmEl, fiveElements);
+
+  // 5. 결손 오행 영향
+  const missing = findMissingImpact(dmEl, fiveElements);
+
+  // 6. 동적 특성/조언 생성
+  const { characteristics, advice } = generateDynamicInsights(dmEl, structure.type, roleSet, fiveElements);
 
   return {
-    name: data.name,
-    hanja: data.hanja,
-    tenGod,
+    name,
+    hanja,
+    tenGod: baseTenGod,
     element: bonGi.element,
-    description: data.description,
-    characteristics: data.characteristics,
-    advice: data.advice,
+    structureType: structure.type,
+    structureDesc: structure.desc,
+    pressureLines,
+    supportLines,
+    missingImpact: missing,
+    description: structure.desc,
+    characteristics,
+    advice,
   };
+}
+
+// ===== 기본 격국명 =====
+
+function basicGyeokguk(tg: PreciseTenGod): { name: string; hanja: string } {
+  const map: Record<string, { name: string; hanja: string }> = {
+    '정관': { name: '정관격', hanja: '正官格' },
+    '편관': { name: '편관격', hanja: '偏官格' },
+    '정인': { name: '정인격', hanja: '正印格' },
+    '편인': { name: '편인격', hanja: '偏印格' },
+    '식신': { name: '식신격', hanja: '食神格' },
+    '상관': { name: '상관격', hanja: '傷官格' },
+    '정재': { name: '정재격', hanja: '正財格' },
+    '편재': { name: '편재격', hanja: '偏財格' },
+    '비견': { name: '월건록격', hanja: '月建祿格' },
+    '겁재': { name: '월건록격', hanja: '月建祿格' },
+  };
+  return map[tg] || { name: '월건록격', hanja: '月建祿格' };
+}
+
+// ===== 전체 천간 수집 =====
+
+function collectAllStems(pillars: SajuPillars) {
+  const stems: { element: FiveElement; yinYang: '양' | '음' }[] = [];
+  // 년간, 월간, 일간, 시간 (일간 제외)
+  for (const key of ['year', 'month', 'hour'] as const) {
+    const p = pillars[key];
+    if (p) {
+      stems.push({ element: p.heavenlyStem.element, yinYang: p.heavenlyStem.yinYang });
+      for (const hs of p.earthlyBranch.hiddenStems) {
+        stems.push({ element: hs.element, yinYang: hs.yinYang });
+      }
+    }
+  }
+  // 일간의 지지 장간도 포함
+  for (const hs of pillars.day.earthlyBranch.hiddenStems) {
+    stems.push({ element: hs.element, yinYang: hs.yinYang });
+  }
+  return stems;
+}
+
+// ===== 복합 구조 판별 =====
+
+function analyzeStructure(
+  dmEl: FiveElement,
+  roleSet: Set<TenGodRole>,
+  fe: FiveElementDistribution,
+): { type: string; desc: string } {
+  const has = (r: TenGodRole) => roleSet.has(r);
+  const parts: string[] = [];
+
+  // 주요 작용 십신 그룹 식별
+  if (has('재성') && has('관성')) parts.push('재관혼잡');
+  else if (has('재성') && !has('관성')) parts.push('재성중심');
+  else if (has('관성') && !has('재성')) parts.push('관성중심');
+
+  if (has('인성')) parts.push('인성보좌');
+  if (has('식상')) parts.push('식상발산');
+
+  // 오행 과부족
+  const strong = Object.entries(fe).filter(([_, c]) => c >= 3).map(([e]) => e as FiveElement);
+  const missing = Object.entries(fe).filter(([_, c]) => c === 0).map(([e]) => e as FiveElement);
+
+  // 신강/신약 판단
+  const supportCount = (fe[dmEl] || 0) + (fe[producedBy(dmEl)] || 0);
+  const attackCount = (fe[CONTROLS[dmEl]] || 0) + (fe[controlledBy(dmEl)] || 0);
+  const isWeak = attackCount > supportCount;
+
+  const strengthLabel = isWeak ? '신약' : '신강';
+
+  // 구조 설명 생성
+  let desc = `일간 ${dmEl}은 ${strengthLabel} 구조입니다. `;
+  if (parts.length > 0) {
+    desc += `${parts.join(' + ')} 형태이며, `;
+  }
+  if (strong.length > 0) {
+    desc += `${strong.join(', ')} 오행이 강하고, `;
+  }
+  if (missing.length > 0) {
+    desc += `${missing.join(', ')} 오행이 결손되어 있습니다. `;
+  }
+
+  // 핵심 관계 설명
+  const prodEl = producedBy(dmEl);
+  const ctrlEl = controlledBy(dmEl);
+  desc += `${prodEl}(인성)이 ${dmEl}을(를) 생조${fe[prodEl] > 0 ? '하고' : '하지 못하며'}, `;
+  desc += `${ctrlEl}(관성)이 ${dmEl}을(를) 극${fe[ctrlEl] > 0 ? '합니다' : '하지 못합니다'}.`;
+
+  return {
+    type: parts.length > 0 ? parts.join(' + ') : '균형형',
+    desc,
+  };
+}
+
+// ===== 압박 라인 추적 =====
+
+function tracePressureLines(dmEl: FiveElement, fe: FiveElementDistribution): ElementLine[] {
+  const lines: ElementLine[] = [];
+
+  // 일간을 극하는 오행 (관성)
+  const ctrlEl = controlledBy(dmEl);
+  // 관성을 생하는 오행 (재성)
+  const wealthEl = producedBy(ctrlEl);
+
+  // 재성 → 관성 → 일간
+  if (fe[ctrlEl] > 0) {
+    const hasWealth = fe[wealthEl] > 0;
+    lines.push({
+      path: hasWealth ? `${wealthEl}→${ctrlEl}→${dmEl}` : `${ctrlEl}→${dmEl}`,
+      description: hasWealth
+        ? `재성(${wealthEl})이 관성(${ctrlEl})을 생하고, 관성이 일간(${dmEl})을 극`
+        : `관성(${ctrlEl})이 일간(${dmEl})을 직접 극`,
+      meaning: hasWealth
+        ? '재물이 권력/책임을 키우고 본인을 압박하는 구조'
+        : '직장, 관계 등에서 직접적인 압박을 받는 구조',
+      severity: fe[ctrlEl] >= 3 ? 'strong' : fe[ctrlEl] >= 2 ? 'medium' : 'weak',
+    });
+  }
+
+  // 일간이 극하는 오행 (재성) — 과다하면 일간 기운 소모
+  const targetEl = CONTROLS[dmEl];
+  if (fe[targetEl] >= 3) {
+    lines.push({
+      path: `${dmEl}→${targetEl}`,
+      description: `일간(${dmEl})이 재성(${targetEl})을 과도하게 극제`,
+      meaning: '재물/업무에 에너지를 과다하게 쏟아 자신을 소진시키는 구조',
+      severity: 'medium',
+    });
+  }
+
+  // 일간을 생하는 오행을 극하는 오행 (인성을 극하는 오행)
+  const sealEl = producedBy(dmEl);
+  const sealKiller = controlledBy(sealEl);
+  if (fe[sealKiller] > 0 && fe[sealEl] > 0) {
+    lines.push({
+      path: `${sealKiller}→${sealEl}→${dmEl}`,
+      description: `${sealKiller}이(가) 인성(${sealEl})을 극제하여 일간(${dmEl})의 보호막 약화`,
+      meaning: '도와주는 사람이나 환경이 공격받아 지원이 끊길 위험',
+      severity: fe[sealKiller] >= 2 ? 'strong' : 'medium',
+    });
+  }
+
+  return lines;
+}
+
+// ===== 보호 라인 추적 =====
+
+function traceSupportLines(dmEl: FiveElement, fe: FiveElementDistribution): ElementLine[] {
+  const lines: ElementLine[] = [];
+
+  // 인성 → 일간 (생조)
+  const sealEl = producedBy(dmEl);
+  if (fe[sealEl] > 0) {
+    lines.push({
+      path: `${sealEl}→${dmEl}`,
+      description: `인성(${sealEl})이 일간(${dmEl})을 생조`,
+      meaning: '지식, 학문, 어른의 도움으로 자신을 보호받는 구조',
+      severity: fe[sealEl] >= 3 ? 'strong' : fe[sealEl] >= 2 ? 'medium' : 'weak',
+    });
+  }
+
+  // 비겁 (동일 오행) 지원
+  if (fe[dmEl] >= 2) {
+    lines.push({
+      path: `${dmEl}+${dmEl}`,
+      description: `비겁(동일 오행 ${dmEl})이 일간을 후원`,
+      meaning: '동료, 형제, 친구의 도움으로 자신을 강화하는 구조',
+      severity: fe[dmEl] >= 3 ? 'strong' : 'medium',
+    });
+  }
+
+  // 식상 → 재성 흐름 (일간 기운 발산)
+  const outputEl = PRODUCES[dmEl];
+  if (fe[outputEl] > 0) {
+    const wealthEl = CONTROLS[dmEl];
+    lines.push({
+      path: `${dmEl}→${outputEl}${fe[wealthEl] > 0 ? `→${wealthEl}` : ''}`,
+      description: `식상(${outputEl})으로 기운을 발산${fe[wealthEl] > 0 ? `하여 재성(${wealthEl})을 창출` : ''}`,
+      meaning: fe[wealthEl] > 0
+        ? '재능과 노력으로 재물을 창출하는 능력이 있음'
+        : '재능과 표현력으로 에너지를 발산하는 구조',
+      severity: 'medium',
+    });
+  }
+
+  return lines;
+}
+
+// ===== 결손 오행 영향 =====
+
+function findMissingImpact(dmEl: FiveElement, fe: FiveElementDistribution): string {
+  const missing = (Object.entries(fe) as [FiveElement, number][])
+    .filter(([_, c]) => c === 0)
+    .map(([e]) => e);
+
+  if (missing.length === 0) return '모든 오행이 갖춰져 있어 생극 사슬이 원활합니다.';
+
+  const impacts: string[] = [];
+  for (const m of missing) {
+    if (m === producedBy(dmEl)) {
+      impacts.push(`${m}(인성) 부재 → 보호막 없음, 학문/어른의 도움 부족`);
+    } else if (m === CONTROLS[dmEl]) {
+      impacts.push(`${m}(재성) 부재 → 재물 운 약화, 식상→재성 사슬 단절`);
+    } else if (m === PRODUCES[dmEl]) {
+      impacts.push(`${m}(식상) 부재 → 자기 표현/실행력 부족, 재물 창출 경로 차단`);
+    } else if (m === controlledBy(dmEl)) {
+      impacts.push(`${m}(관성) 부재 → 규율/체계 약화, 조직 적응력 저하`);
+    } else {
+      impacts.push(`${m} 부재 → 해당 오행 관련 영역의 기운 필요`);
+    }
+  }
+  return impacts.join(' / ');
+}
+
+// ===== 동적 특성/조언 생성 =====
+
+function generateDynamicInsights(
+  dmEl: FiveElement,
+  structureType: string,
+  roleSet: Set<TenGodRole>,
+  fe: FiveElementDistribution,
+): { characteristics: string[]; advice: string[] } {
+  const characteristics: string[] = [];
+  const advice: string[] = [];
+
+  // 구조 기반 특성
+  if (structureType.includes('재관혼잡')) {
+    characteristics.push('책임감이 강하고 현실적인 사고를 가짐');
+    characteristics.push('재물과 권력의 압박을 동시에 받는 구조');
+    advice.push('재물 문제로 인한 스트레스 관리가 필수');
+  }
+  if (structureType.includes('인성보좌')) {
+    characteristics.push('학습력과 보호 본능이 강함');
+    characteristics.push('생각이 먼저오고 행동은 뒤따르는 타입');
+    advice.push('따뜻한 환경(인성 기운)이 인생의 핵심 열쇠');
+  }
+  if (structureType.includes('식상발산')) {
+    characteristics.push('재능과 표현력이 풍부함');
+    advice.push('재능을 실질적 성과로 연결하면 큰 발전 가능');
+  }
+  if (structureType.includes('관성중심')) {
+    characteristics.push('조직 적응력이 뛰어남');
+    advice.push('안정적인 조직에서 전문성을 쌓는 것이 유리');
+  }
+
+  // 결손 기반 조언
+  const missing = (Object.entries(fe) as [FiveElement, number][])
+    .filter(([_, c]) => c === 0).map(([e]) => e);
+  if (missing.includes(PRODUCES[dmEl])) {
+    advice.push('자기 표현과 실행력을 의식적으로 키워야 함');
+    characteristics.push('내면형, 안정지향 성향');
+  }
+  if (missing.includes('금')) {
+    advice.push('결단력과 실행력을 기르는 활동(운동, 프로젝트) 권장');
+  }
+
+  // 중복 제거 및 기본값
+  const uniqueChars = [...new Set(characteristics)];
+  const uniqueAdvice = [...new Set(advice)];
+
+  if (uniqueChars.length === 0) {
+    uniqueChars.push('오행이 고르게 분포된 균형 잡힌 성향');
+  }
+  if (uniqueAdvice.length === 0) {
+    uniqueAdvice.push('현재의 균형을 유지하며 자신의 강점을 발휘하세요');
+  }
+
+  return { characteristics: uniqueChars, advice: uniqueAdvice };
 }

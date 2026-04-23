@@ -6,14 +6,34 @@ export type InterpretationStyle = 'korean' | 'chinese';
 
 // ===== 격국 (格局) =====
 
+/** 오행 경로 (압박/보호 라인) */
+export interface ElementLine {
+  path: string;          // 예: '수→목→토'
+  description: string;   // 예: '재성이 관성을 생하고 관성이 일간을 극'
+  meaning: string;       // 예: '돈이 권력을 키우고 본인을 압박'
+  severity: 'strong' | 'medium' | 'weak';
+}
+
 export interface Gyeokguk {
-  name: string;         // 예: '정관격'
-  hanja: string;        // 예: '正官格'
-  tenGod: string;       // 근거 십신: 예: '정관'
-  element: FiveElement; // 격국의 주 오행
-  description: string;  // 격국 설명
-  characteristics: string[]; // 성격 특성
-  advice: string[];     // 조언
+  // 기본 격국
+  name: string;           // 예: '정재격'
+  hanja: string;          // 예: '正財格'
+  tenGod: string;         // 근거 십신
+  element: FiveElement;   // 격국의 주 오행
+
+  // 복합 구조 분석
+  structureType: string;  // 예: '재관혼잡형 + 인성보좌'
+  structureDesc: string;  // 구조 설명
+
+  // 압박/보호 라인
+  pressureLines: ElementLine[];
+  supportLines: ElementLine[];
+  missingImpact: string;  // 결손 오행 영향
+
+  // 동적 해석
+  description: string;
+  characteristics: string[];
+  advice: string[];
 }
 
 // ===== 십신 (十神) =====

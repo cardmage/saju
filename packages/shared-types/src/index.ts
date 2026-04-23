@@ -88,6 +88,7 @@ import type {
   FortuneCycle,
   DetailedInterpretation,
   Gyeokguk,
+  ElementLine,
   InterpretationStyle,
 } from './detailed-interpretation.js';
 
@@ -128,5 +129,6 @@ export type {
   FortuneCycle,
   DetailedInterpretation,
   Gyeokguk,
+  ElementLine,
   InterpretationStyle,
 } from './detailed-interpretation.js';

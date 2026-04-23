@@ -40,7 +40,7 @@ export function analyzeDetailedInterpretation(
   const fortuneCycle = calculateFortuneCycle(birth, pillars);
 
   // 7. 격국 판별 (중국 팔자명리학)
-  const gyeokguk = determineGyeokguk(pillars);
+  const gyeokguk = determineGyeokguk(pillars, fiveElements);
 
   return {
     tenGods,
