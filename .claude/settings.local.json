@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm install:*)",
+      "Bash(pnpm test:*)",
+      "Bash(node --input-type=module -e \":*)",
+      "Bash(pnpm vitest:*)",
+      "Bash(curl -s http://localhost:3000)",
+      "Bash(pnpm dev:*)",
+      "Bash(netstat -ano)",
+      "Bash(pkill -f \"next dev\")",
+      "Bash(npm install:*)",
+      "Bash(curl -s http://localhost:3003)",
+      "Bash(pnpm build:*)",
+      "Bash(taskkill /F /IM node.exe)",
+      "Bash(taskkill //F //IM node.exe)",
+      "Bash(mcp list:*)",
+      "Bash(curl:*)",
+      "Bash(where playwright:*)",
+      "Read(//c/Users/hc2/AppData/Roaming/Claude/**)",
+      "Read(//c/Users/hc2/.claude/**)",
+      "Bash(pnpm run:*)",
+      "Bash(pnpm add:*)",
+      "Bash(cd:*)",
+      "Bash(taskkill /F /FI \"node.*next dev\")",
+      "Bash(rm -rf packages/saju-engine/dist packages/saju-engine/node_modules)",
+      "Bash(rm -rf apps/web/.next)",
+      "Bash(findstr \":3010\")",
+      "Bash(tasklist)",
+      "Bash(findstr node:*)",
+      "Bash(findstr next:*)",
+      "Bash(findstr turbo:*)",
+      "Bash(powershell -Command \"Get-Process -Name node -ErrorAction SilentlyContinue | Stop-Process -Force\")"
+    ]
+  }
+}
